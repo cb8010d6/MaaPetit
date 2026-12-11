@@ -28,12 +28,14 @@ from maapetit.agent.tree_chopping_vision import (
     WHEEL_SEARCH_ROI,
     TreeChoppingVision,
     analyze_tile_grid,
+    build_tile_preset,
     calibrate_path_lab_anchor,
     choose_forward_quarter_turns,
     choose_next_grid_direction,
     ensure_axe_equipped,
     estimate_grid_skew_deg,
     observe_forward_view,
+    parse_custom_hsv_ranges,
     resolve_tile_preset,
     segment_tiles_and_canopy,
 )
@@ -1622,6 +1624,25 @@ class TreeChoppingLoopTests(unittest.TestCase):
         en_i18n = json.loads((ROOT / "resource" / "i18n" / "en_us.json").read_text(encoding="utf-8-sig"))
         self.assertEqual(zh_i18n["task.tree_chopping.label"], "自动砍树")
         self.assertEqual(en_i18n["task.tree_chopping.label"], "Auto Tree Chopping")
+
+        new_tile_styles = {
+            "original_dirt": "15-23, 108-145, 99-184",
+            "warm_yellow_stone": "24-33, 46-109, 150-249; 40-90, 18-67, 109-166",
+        }
+        for option, field, ranges_field in (
+            ("TreeChopping_PathTile", "path_tile", "path_ranges"),
+            ("TreeChopping_ChopTile", "chop_tile", "chop_ranges"),
+        ):
+            cases = {case["name"]: case for case in task_cfg["option"][option]["cases"]}
+            for style, hsv in new_tile_styles.items():
+                with self.subTest(option=option, style=style):
+                    case = cases[style]
+                    label = case["label"].removeprefix("$")
+                    self.assertIn(label, zh_i18n)
+                    self.assertIn(label, en_i18n)
+                    params = case["pipeline_override"]["MaaPetit_TreeChopping"]["custom_action_param"]
+                    self.assertEqual(params, {field: style})
+                    self.assertEqual(getattr(build_tile_preset(**params), ranges_field), parse_custom_hsv_ranges(hsv))
 
         captured: dict[str, object] = {}
 

@@ -261,6 +261,19 @@ TILE_STYLES: dict[str, SingleTileStyle] = {
             ),
         ),
     ),
+    "original_dirt": SingleTileStyle(
+        name="original_dirt",
+        label_zh="原始沙土路",
+        ranges=(TileColorRange(h_min=15, h_max=23, s_min=108, s_max=145, v_min=99, v_max=184),),
+    ),
+    "warm_yellow_stone": SingleTileStyle(
+        name="warm_yellow_stone",
+        label_zh="暖黄石砖路",
+        ranges=(
+            TileColorRange(h_min=24, h_max=33, s_min=46, s_max=109, v_min=150, v_max=249),
+            TileColorRange(h_min=40, h_max=90, s_min=18, s_max=67, v_min=109, v_max=166),
+        ),
+    ),
 }
 
 TILE_PRESETS: dict[str, TilePreset] = {

@@ -309,6 +309,8 @@
   "option.TreeChopping_ChopTile.label": "任务点地砖（砍树点）",
   "option.TreeChopping_ChopTile.description": "选择紧贴在树干旁（夹在寻路主干道与树干之间）作为进站挥斧标记的地砖款式，也可切换为自定义 OpenCV HSV 色域。",
   "option.TreeChopping_ChopTile.case.tan_square": "米黄方砖（默认）",
+  "option.TreeChopping_Tile.case.original_dirt": "原始沙土路",
+  "option.TreeChopping_Tile.case.warm_yellow_stone": "暖黄石砖路",
   "option.TreeChopping_Tile.case.custom": "自定义地砖色域（HSV）",
   "option.TreeChopping_PathTileCustomHsv.label": "寻路地砖自定义 HSV",
   "option.TreeChopping_ChopTileCustomHsv.label": "任务点地砖自定义 HSV",

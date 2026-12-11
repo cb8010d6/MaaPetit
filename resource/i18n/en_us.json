@@ -309,6 +309,8 @@
   "option.TreeChopping_ChopTile.label": "Task-Spot Tile (Chop Marker)",
   "option.TreeChopping_ChopTile.description": "Select the floor tile style placed against each tree trunk (between the main path and the trunk) to mark forward chopping spurs, or switch to a custom OpenCV HSV color range.",
   "option.TreeChopping_ChopTile.case.tan_square": "Tan Square (Default)",
+  "option.TreeChopping_Tile.case.original_dirt": "Original Dirt Path",
+  "option.TreeChopping_Tile.case.warm_yellow_stone": "Warm Yellow Stone Path",
   "option.TreeChopping_Tile.case.custom": "Custom Tile Color Range (HSV)",
   "option.TreeChopping_PathTileCustomHsv.label": "Custom Path Tile HSV",
   "option.TreeChopping_ChopTileCustomHsv.label": "Custom Task-Spot Tile HSV",

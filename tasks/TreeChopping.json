@@ -18,6 +18,28 @@
           }
         },
         {
+          "name": "original_dirt",
+          "label": "$option.TreeChopping_Tile.case.original_dirt",
+          "pipeline_override": {
+            "MaaPetit_TreeChopping": {
+              "custom_action_param": {
+                "path_tile": "original_dirt"
+              }
+            }
+          }
+        },
+        {
+          "name": "warm_yellow_stone",
+          "label": "$option.TreeChopping_Tile.case.warm_yellow_stone",
+          "pipeline_override": {
+            "MaaPetit_TreeChopping": {
+              "custom_action_param": {
+                "path_tile": "warm_yellow_stone"
+              }
+            }
+          }
+        },
+        {
           "name": "custom",
           "label": "$option.TreeChopping_Tile.case.custom",
           "option": [
@@ -68,6 +90,28 @@
             "MaaPetit_TreeChopping": {
               "custom_action_param": {
                 "chop_tile": "tan_square"
+              }
+            }
+          }
+        },
+        {
+          "name": "original_dirt",
+          "label": "$option.TreeChopping_Tile.case.original_dirt",
+          "pipeline_override": {
+            "MaaPetit_TreeChopping": {
+              "custom_action_param": {
+                "chop_tile": "original_dirt"
+              }
+            }
+          }
+        },
+        {
+          "name": "warm_yellow_stone",
+          "label": "$option.TreeChopping_Tile.case.warm_yellow_stone",
+          "pipeline_override": {
+            "MaaPetit_TreeChopping": {
+              "custom_action_param": {
+                "chop_tile": "warm_yellow_stone"
               }
             }
           }
