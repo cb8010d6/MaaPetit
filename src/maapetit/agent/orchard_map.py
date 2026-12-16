@@ -18,7 +18,9 @@ import numpy as np
 
 from . import diagnostics
 from .img_types import Frame
-from .orchard import OrchardError, Point, Tree, aligned, mask_map_ui, nameplates, project, register
+from .orchard import (
+    OrchardError, Point, Tree, aligned, mask_map_ui, nameplates, outlined_nameplates, project, register,
+)
 
 # 第一张地图的原点映射到画布中部。仅拷贝可见地形，留黑区域不可走。
 OX, OY = 1024, 800
@@ -74,6 +76,9 @@ def sanitized(frame: Frame) -> Frame:
         center = x + w // 2
         radius = max(80, w // 2 + 10)
         result[y-8:y+h+8, max(0, center-radius):center+radius+1] = 0
+    # 描边也会检出树冠反光。每块向外多遮 8 像素，避免把孤立亮点扩成整条名牌。
+    for x, y, w, h in outlined_nameplates(frame):
+        result[y-8:y+h+8, max(0, x-8):x+w+8] = 0
     mask_map_ui(result)
     return result
 

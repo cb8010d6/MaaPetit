@@ -39,6 +39,8 @@ from maapetit.agent.navigation.map_return import locate_player_on_map_4way
 from maapetit.agent.navigation.map_session import MAP_HEADER_ROI, MAP_TABS_ROI
 from maapetit.agent.navigation.orchard_view import (
     OrchardLocator,
+    PlayerNotFound,
+    confirm_pan,
     map_open,
     map_point,
     player,
@@ -304,7 +306,7 @@ class Controller:
             frame = self._wait_map(True)
             try:
                 player(frame)
-            except OrchardError:
+            except PlayerNotFound:
                 # 只有在第一次拖动未生效时才重试。
                 if float(cv2.absdiff(before[100:470, 155:1125], frame[100:470, 155:1125]).mean()) >= 4:
                     break
@@ -343,6 +345,24 @@ class Controller:
         if undo:
             self.play(tuple(reversed(undo)))
 
+    def _recover_marker(self, frame: Frame, edge: Point | None) -> Frame:
+        if edge is not None:
+            dx = max(-180, min(180, round(640 - edge.x)))
+            dy = max(-165, min(165, round(320 - edge.y)))
+            self.drag((640, 320), (640 + dx, 320 + dy))
+            shifted = self._wait_map(True)
+            confirm_pan(frame, shifted, edge)
+            return shifted
+        shifted = self._short_pan(frame)
+        if shifted is not None:
+            return shifted
+        found = locate_player_on_map_4way(self.rt, max_swipes=8)
+        if not found["found"] or found["frame"] is None:
+            raise OrchardError("当前视野找不到角色，请打开地图重新定位")
+        frame = reference_view(found["frame"], self.rt.viewport)
+        player(frame)
+        return frame
+
     def map_frame(self, *, scan: bool = False) -> Frame:
         self.guard()
         if not map_open(self.capture(), self.rt.viewport):
@@ -355,20 +375,12 @@ class Controller:
                 try:
                     player(frame)
                     break
-                except OrchardError:
+                except PlayerNotFound as missing:
                     if retry == 0:
                         self.rt.sleep(.23)
                         frame = self._wait_map(True)
-            else:
-                shifted = self._short_pan(frame)
-                if shifted is not None:
-                    frame = shifted
-                else:
-                    found = locate_player_on_map_4way(self.rt, max_swipes=8)
-                    if not found["found"] or found["frame"] is None:
-                        raise OrchardError("当前视野找不到角色，请打开地图重新定位")
-                    frame = reference_view(found["frame"], self.rt.viewport)
-                    player(frame)
+                    else:
+                        frame = self._recover_marker(frame, missing.edge_hint)
             if scan:
                 self.scan(frame)
         self.hud()

@@ -669,6 +669,97 @@ def test_low_stamina_requires_two_readings_and_a_verified_refill_before_swing():
         assert eat.call_count == 2
 
 
+def edge_map_pair(x, shift, *, label_error=0):
+    from tests.test_map_player_locator import _draw_nameplate
+
+    edge = np.random.default_rng(13).integers(0, 155, (720, 1280, 3), dtype=np.uint8)
+    edge[300:450, x-60:x+60] = (25, 52, 31)
+    shown = np.roll(edge, shift, axis=1)
+    _draw_nameplate(edge, x, 345, scale=.77)
+    _draw_nameplate(shown, x + shift + label_error, 345, scale=.77)
+    for frame in (edge, shown):
+        frame[20:60, 1190:1230] = 255
+        frame[615:640, 65:135] = (34, 184, 225)
+    return edge, shown
+
+
+@pytest.mark.parametrize("x,shift", [(1110, -180), (1168, -180), (145, 180)])
+def test_edge_nameplate_only_guides_pan_until_landmarks_confirm_the_position(x, shift):
+    c = fake_controller()
+    c.opts = config(orchard_code="")
+    edge, shown = edge_map_pair(x, shift)
+    c.rt.capture_vertical_scale = 1.
+    c.rt.capture.return_value = edge
+    c.rt.swipe.return_value = True
+    c._wait_map = MagicMock(side_effect=[edge, edge, shown])
+    c.close_map, c.hud = MagicMock(), MagicMock()
+
+    with patch.object(action, "locate_player_on_map_4way", return_value={"found": False}) as spiral:
+        assert c.map_frame() is shown
+        spiral.assert_not_called()
+    c.rt.swipe.assert_called_once()
+    x1, _, x2, _ = c.rt.swipe.call_args.args
+    assert (x2 - x1) * shift > 0
+    c.adapter._down.assert_not_called()
+
+
+def test_map_does_not_accept_a_different_player_after_pan():
+    c = fake_controller()
+    c.opts = config(orchard_code="")
+    edge, wrong = edge_map_pair(1110, -180, label_error=45)
+    c.rt.capture.return_value = edge
+    c.rt.swipe.return_value = True
+    c._wait_map = MagicMock(side_effect=[edge, edge, wrong])
+    c.close_map, c.scan = MagicMock(), MagicMock()
+
+    with pytest.raises(OrchardError, match="地标不一致"):
+        c.map_frame(scan=True)
+    c.rt.swipe.assert_called_once()
+    c.scan.assert_not_called()
+    c.close_map.assert_called_once()
+    c.adapter._down.assert_not_called()
+
+
+def test_ambiguous_players_during_bottom_pan_stop_before_more_drags():
+    c = fake_controller()
+    c.opts = config(orchard_code="0123456789ab|1080,615|")
+    edge, shown = edge_map_pair(1110, -180)
+    edge[592:605, 1040:1120] = 245
+    shown[230:242, 470:540] = 245
+    c.rt.capture.return_value = edge
+    c.rt.swipe.return_value = True
+    c._wait_map = MagicMock(return_value=shown)
+    with pytest.raises(OrchardError, match="不唯一"):
+        c._short_pan(edge)
+    c.rt.swipe.assert_called_once()
+
+
+@pytest.mark.parametrize("on_plaza", [False, True])
+def test_several_edge_labels_stop_before_a_search_can_select_a_different_player(on_plaza):
+    from tests.test_map_player_locator import _blank_map, _draw_off_screen_marker
+
+    c = fake_controller()
+    c.opts = config(orchard_code="")
+    frame = _blank_map(1280, 720)
+    frame[20:60, 1190:1230] = 255
+    frame[615:640, 65:135] = (34, 184, 225)
+    if on_plaza:
+        for x in (145, 1110):
+            frame[280:435, x-85:x+85] = (186, 207, 213)
+    _draw_off_screen_marker(frame, 145, 345, arrow_offset=(-54, 0), arrow_angle_deg=180, scale=.77)
+    _draw_off_screen_marker(frame, 1110, 345, arrow_offset=(54, 0), arrow_angle_deg=0, scale=.77)
+    c.rt.capture.return_value = frame
+    c._wait_map = MagicMock(return_value=frame)
+    c.close_map, c.scan = MagicMock(), MagicMock()
+    with (patch.object(action, "locate_player_on_map_4way", return_value={"found": False}) as search,
+          pytest.raises(OrchardError, match="不唯一")):
+        c.map_frame(scan=True)
+    search.assert_not_called()
+    c.rt.swipe.assert_not_called()
+    c.scan.assert_not_called()
+    c.close_map.assert_called_once()
+
+
 def test_pans_a_short_distance_when_player_is_hidden_by_bottom_dock():
     c = fake_controller()
     c.opts = config(orchard_code="0123456789ab|1080,615|")

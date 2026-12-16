@@ -44,28 +44,47 @@ class Tree:
         return Point(self.center.x - self.side * self.spacing * .30, self.foot().y)
 
 
-def _letter_mask(frame: Frame) -> Frame:
-    return cv2.inRange(frame, np.full(3, 167, np.uint8), np.full(3, 255, np.uint8))
+def letter_mask(frame: Frame, *, low_light: bool = False) -> Frame:
+    # 低光下限与地图定位器一致，保留暗角里的浅黄文字。
+    minimum = (136, 154, 158) if low_light else (167, 167, 167)
+    return cv2.inRange(frame, np.array(minimum, np.uint8), np.full(3, 255, np.uint8))
 
 
 def bottom_nameplate_hint(frame: Frame, expected: Point) -> bool:
     """头像栏附近的白色字带只用于决定是否试拖，不能用作角色坐标。"""
-    mask = _letter_mask(frame[552:620])
+    mask = letter_mask(frame[552:620])
     grouped = cv2.dilate(mask, np.ones((4, 8), np.uint8))
     boxes = cv2.connectedComponentsWithStats(grouped, connectivity=8)[2][1:]
     return any(45 <= w <= 120 and 9 <= h <= 30 and abs(x + w / 2 - expected.x) < 85
                for x, _, w, h, _ in boxes)
 
 
-def nameplates(frame: Frame) -> list[tuple[int, int, int, int]]:
-    """定位要求唯一的常规名牌，脱敏则遮挡全部疑似文字，包括窄名牌。"""
-    mask = _letter_mask(frame)
+type Nameplate = tuple[int, int, int, int]
+
+
+def _text_bands(mask: Frame) -> list[Nameplate]:
     mask[:72] = mask[560:] = 0
-    mask[:, :85] = mask[:, 1180:] = 0
     mask[480:, :450] = 0
     grouped = cv2.dilate(mask, np.ones((4, 8), np.uint8))
     boxes = cv2.connectedComponentsWithStats(grouped, connectivity=8)[2][1:]
     return [(int(x), int(y), int(w), int(h)) for x, y, w, h, _ in boxes if 12 <= w <= 230 and 6 <= h <= 36]
+
+
+def nameplates(frame: Frame, *, include_edges: bool = False) -> list[Nameplate]:
+    """拼图时忽略侧边控件，定位时保留边缘可能被裁短的另一名玩家。"""
+    mask = letter_mask(frame)
+    if not include_edges:
+        mask[:, :85] = mask[:, 1180:] = 0
+    return _text_bands(mask)
+
+
+def outlined_nameplates(frame: Frame) -> list[Nameplate]:
+    """横向顶帽保留两侧有暗描边的笔画，分离浅色地面和名牌。"""
+    gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+    contrast = cv2.morphologyEx(gray, cv2.MORPH_TOPHAT, np.ones((1, 15), np.uint8))
+    strokes = letter_mask(frame, low_light=True)
+    strokes[contrast < 55] = 0
+    return _text_bands(strokes)
 
 
 def mask_map_ui(frame: Frame) -> None:
